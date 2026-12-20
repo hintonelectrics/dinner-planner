@@ -12,7 +12,9 @@ Everything is plain HTML, CSS and JavaScript. There is nothing to build or insta
 - **Recipes**: 65 starter recipes from your cheat sheet, all editable. Add photos, macros, your own categories (Greek, Breakfast, whatever) and your own recipe types (Dessert, Side).
 - **AI helper (optional)**: paste a recipe from a website or message, or photograph a cookbook page, and it becomes a proper recipe you can check and save. One tap also estimates the macros. See step 5 below.
 - **Cook mode**: one step at a time in big text, with the ingredients for that step, and the screen stays awake.
-- **New week**: clears the dinners and the shopping list, keeps the old week in Past weeks, and can carry over any unticked extras.
+- **Weeks**: the arrows move between weeks. Each week keeps its own dinners, sides, shopping ticks and extras. The heading shows whether you are looking at this week or next week, with the dates.
+- **New week**: opens the following week. Saved plans are not cleared. Unticked extras can be copied onto the new list.
+- **Past weeks**: open a saved week, or copy its dinners onto the week you are viewing.
 
 ## Set it up (about 15 minutes, once)
 
@@ -62,7 +64,7 @@ Pasted text or photos are sent to Anthropic to be read, and nothing else in the 
 - **No signal in the shop?** The list still opens and you can still tick things off. It syncs when you're back online.
 - **Nothing lost**: recipes and plans are saved on the phone itself, and in the database if sync is on.
 - **Macros** on the starter recipes are rough estimates. Edit any recipe to put in your own numbers.
-- **Updating the app**: change the files on GitHub and the phones pick it up next time they open the app with signal. If a change ever seems to be missing, close the app fully and reopen it.
+- **Updating the app**: change the files on GitHub and the phones pick it up next time they open the app with signal. If a change ever seems to be missing, close the app fully and reopen it. After a code change, bump `VERSION` in `sw.js` so installed phones drop the old cache.
 - **Free Supabase projects pause after a week with no use.** If the app says it can't reach the database after a long break, open your project on supabase.com and tap **Restore**.
 
 ## Files

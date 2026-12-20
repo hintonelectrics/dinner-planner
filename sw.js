@@ -1,5 +1,5 @@
 /* Service worker: makes the app open instantly and work with no signal. Bump VERSION when you change any file. */
-var VERSION = 'dp-v2';
+var VERSION = 'dp-v3';
 var SHELL = ['./', 'index.html', 'css/style.css', 'js/config.js', 'js/seed.js', 'js/store.js', 'js/ai.js', 'js/app.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', function (e) {
