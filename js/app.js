@@ -16,8 +16,18 @@
   function addDays(s, n) { var d = parseIso(s); d.setDate(d.getDate() + n); return iso(d); }
   function mondayOf(d) { var x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return iso(x); }
   function todayIso() { return iso(new Date()); }
-  // The week to plan: this week's Monday, or on a Saturday/Sunday (shop time) the coming Monday.
-  function planBase() { var d = new Date(); if (d.getDay() === 0) d.setDate(d.getDate() + 1); else if (d.getDay() === 6) d.setDate(d.getDate() + 2); return mondayOf(d); }
+  // The calendar week that contains today (Monday to Sunday). Next week is opened with the week controls.
+  function planBase() { return mondayOf(new Date()); }
+  function thisWeekStart() { return planBase(); }
+  function weekTitle(ws) {
+    var cal = thisWeekStart();
+    if (ws === cal) return 'This week';
+    if (ws === addDays(cal, 7)) return 'Next week';
+    if (ws === addDays(cal, -7)) return 'Last week';
+    var a = parseIso(ws);
+    return 'Week of ' + a.getDate() + ' ' + MONTHS[a.getMonth()];
+  }
+  function setPlanWeek(ws) { S.set('plan-meta', { weekStart: ws }); }
   function dayLabel(ws, i) { var d = parseIso(addDays(ws, i)); return DAYS[i] + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()]; }
   function rangeLabel(ws) {
     var a = parseIso(ws), b = parseIso(addDays(ws, 6));
@@ -41,6 +51,7 @@
     star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
     gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',
     back: '<path d="M15 5l-7 7 7 7"/>',
+    fwd: '<path d="M9 5l7 7-7 7"/>',
     edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/>',
     camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
     trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
@@ -322,12 +333,17 @@
     return '<div class="seg"><button class="' + (active === 'week' ? 'on' : '') + '" data-act="nav" data-v="week">Recipes</button><button class="' + (active === 'shop' ? 'on' : '') + '" data-act="nav" data-v="shop">Shopping list' + (c.total ? ' · ' + left : '') + '</button></div>';
   }
 
+  function weekNavHtml(ws) {
+    return '<div class="weeknav"><button class="ico" data-act="week-prev" aria-label="Previous week">' + ic('back') + '</button><div class="weeknav-mid"><b>' + esc(weekTitle(ws)) + '</b><small>' + rangeLabel(ws) + '</small></div><button class="ico" data-act="week-next" aria-label="Next week">' + ic('fwd') + '</button></div>';
+  }
   function weekView() {
     var ws = planStart(), today = todayIso(), st = settings(), html = '';
     var finished = addDays(ws, 6) < today;
-    html += '<header class="head"><div><h1 class="disp">This week</h1><small>' + rangeLabel(ws) + ' · ' + st.people + ' people</small></div><button class="ico big" data-act="settings" aria-label="Settings">' + ic('gear') + '</button></header>';
+    html += '<header class="head"><div><h1 class="disp">' + esc(weekTitle(ws)) + '</h1><small>' + rangeLabel(ws) + ' · ' + st.people + ' people</small></div><button class="ico big" data-act="settings" aria-label="Settings">' + ic('gear') + '</button></header>';
+    html += weekNavHtml(ws);
     html += seg('week');
-    if (finished) html += '<div class="banner"><b>This week has finished.</b><span>Start a new one when you do your shop.</span><button class="btn sm dark" data-act="new-week">New week</button></div>';
+    if (ws !== thisWeekStart()) html += '<div class="banner"><b>Viewing ' + esc(weekTitle(ws).toLowerCase()) + '.</b><span>' + rangeLabel(ws) + '. Each week keeps its own dinners and shopping list.</span><button class="btn sm" data-act="week-this">Back to this week</button></div>';
+    if (finished) html += '<div class="banner"><b>' + esc(weekTitle(ws)) + ' has finished.</b><span>Open next week when you do your shop. Saved dinners stay on this week.</span><button class="btn sm dark" data-act="new-week">New week</button></div>';
     html += '<div class="row2"><button class="btn dark" data-act="shuffle-all">Shuffle all</button><button class="btn ghost" data-act="shuffle-unlocked">Shuffle unlocked</button></div>';
     var cal = 0, prot = 0, nDin = 0;
     html += '<div class="plan">';
@@ -382,7 +398,8 @@
   function shopView() {
     var ws = planStart(), items = shoppingItems(ws), ex = extras(ws), html = '';
     var c = listCounts(ws);
-    html += '<header class="head"><div><h1 class="disp">Shopping list</h1><small>' + rangeLabel(ws) + ' · ' + c.done + ' of ' + c.total + ' ticked</small></div><button class="ico big" data-act="share-list" aria-label="Share list">' + ic('share') + '</button></header>';
+    html += '<header class="head"><div><h1 class="disp">Shopping list</h1><small>' + esc(weekTitle(ws)) + ' · ' + rangeLabel(ws) + ' · ' + c.done + ' of ' + c.total + ' ticked</small></div><button class="ico big" data-act="share-list" aria-label="Share list">' + ic('share') + '</button></header>';
+    html += weekNavHtml(ws);
     html += seg('shop');
     html += '<form class="add" id="extra-form" autocomplete="off"><input id="extra-input" placeholder="Add anything, like milk or bin bags" aria-label="Add an item"><button class="btn" type="submit">Add</button></form>';
     if (ex.length) {
@@ -489,6 +506,9 @@
   A.settings = function () { openSettings(); };
   A['new-week'] = function () { openNewWeek(); };
   A['past-weeks'] = function () { openPastWeeks(); };
+  A['week-prev'] = function () { setPlanWeek(addDays(planStart(), -7)); };
+  A['week-next'] = function () { setPlanWeek(addDays(planStart(), 7)); };
+  A['week-this'] = function () { setPlanWeek(thisWeekStart()); };
   A['share-list'] = function () {
     var ws = planStart(), lines = ['Shopping list, ' + rangeLabel(ws)];
     var items = shoppingItems(ws), aisles = window.DP_AISLES.slice();
@@ -813,20 +833,24 @@
 
   // ---------- new week / past weeks ----------
   function openNewWeek() {
-    var cur = planStart(), next = planBase();
-    if (next <= cur) next = addDays(cur, 7);
+    var cur = planStart(), next = addDays(cur, 7);
     var unticked = extras(cur).filter(function (x) { return !x.done; });
     confirmSheet({
-      title: 'Start a new week?',
-      text: 'This clears the current dinners and shopping list, ready for ' + rangeLabel(next) + '. The old week is saved in Past weeks and your recipes are not touched.',
-      extra: unticked.length ? '<label class="chk"><input type="checkbox" name="carry" checked> Keep ' + unticked.length + ' unticked extra' + (unticked.length > 1 ? 's' : '') + ' on the new list</label>' : '',
-      ok: 'Start new week'
+      title: 'Open next week?',
+      text: 'This opens ' + rangeLabel(next) + '. Dinners, sides, shopping ticks and extras already saved on ' + rangeLabel(cur) + ' stay as they are. You can come back with Previous week or Past weeks.',
+      extra: unticked.length ? '<label class="chk"><input type="checkbox" name="carry" checked> Copy ' + unticked.length + ' unticked extra' + (unticked.length > 1 ? 's' : '') + ' onto the new list</label>' : '',
+      ok: 'Open next week'
     }).then(function (res) {
       if (!res) return;
       var pairs = [['plan-meta', { weekStart: next }]];
-      if (res.carry) unticked.forEach(function (x) { var id = uid(); pairs.push(['extra:' + next + ':' + id, { id: id, name: x.name, done: false }]); });
+      if (res.carry) unticked.forEach(function (x) {
+        var already = extras(next).some(function (e) { return e.name === x.name; });
+        if (already) return;
+        var id = uid();
+        pairs.push(['extra:' + next + ':' + id, { id: id, name: x.name, done: false }]);
+      });
       S.setMany(pairs);
-      toast('New week started');
+      toast('Opened ' + weekTitle(next).toLowerCase());
     });
   }
   function openPastWeeks() {
@@ -835,20 +859,25 @@
       sheet.innerHTML = '<div class="sh-h"><h3 class="disp">Past weeks</h3><button class="ico" data-l="close" aria-label="Close">' + ic('x') + '</button></div>' + (weeks.length ? weeks.map(function (ws) {
         var names = [];
         for (var i = 0; i < 7; i++) { var d = getDay(ws, i); if (d.recipeId && recipe(d.recipeId)) names.push(recipe(d.recipeId).name); }
-        return '<button class="dayrow" data-l="week" data-ws="' + ws + '"><b>' + rangeLabel(ws) + '</b><small>' + esc(names.join(', ') || 'No dinners') + '</small></button>';
-      }).join('') : '<p class="muted center pad">Finished weeks will show up here after you start a new week.</p>');
+        return '<button class="dayrow" data-l="week" data-ws="' + ws + '"><b>' + esc(weekTitle(ws)) + ' · ' + rangeLabel(ws) + '</b><small>' + esc(names.join(', ') || 'No dinners') + '</small></button>';
+      }).join('') : '<p class="muted center pad">Other saved weeks will show up here. Use the arrows to move between weeks.</p>');
     }
     list(); openLayer(n);
     bindLayer(n, {
       week: function (t) {
         var ws = t.dataset.ws, rows = '';
         for (var i = 0; i < 7; i++) { var d = getDay(ws, i), r = d.recipeId ? recipe(d.recipeId) : null; rows += '<div class="dayrow static"><b>' + dayLabel(ws, i) + '</b><small>' + (d.out ? esc(d.label || 'Takeaway') : r ? esc(r.name) : 'Empty') + '</small></div>'; }
-        sheet.innerHTML = '<div class="sh-h"><h3 class="disp">' + rangeLabel(ws) + '</h3><button class="ico" data-l="back" aria-label="Back">' + ic('back') + '</button></div>' + rows + '<button class="btn dark wide" data-l="repeat" data-ws="' + ws + '">Use this week again</button>';
+        sheet.innerHTML = '<div class="sh-h"><h3 class="disp">' + esc(weekTitle(ws)) + '</h3><button class="ico" data-l="back" aria-label="Back">' + ic('back') + '</button></div><p class="muted">' + rangeLabel(ws) + '</p>' + rows + '<button class="btn dark wide" data-l="open" data-ws="' + ws + '">Open this week</button><button class="btn ghost wide" data-l="repeat" data-ws="' + ws + '">Use this week again</button>';
       },
       back: list,
+      open: function (t) {
+        setPlanWeek(t.dataset.ws);
+        closeLayer(n);
+        toast('Opened ' + weekTitle(t.dataset.ws).toLowerCase());
+      },
       repeat: function (t) {
         var from = t.dataset.ws, cur = planStart();
-        confirmSheet({ title: 'Use this week again?', text: 'This replaces the dinners on the current week with these ones.', ok: 'Replace' }).then(function (res) {
+        confirmSheet({ title: 'Use this week again?', text: 'This replaces the dinners on ' + rangeLabel(cur) + ' with these ones. The week you copied from is not changed.', ok: 'Replace' }).then(function (res) {
           if (!res) return;
           var pairs = [];
           for (var i = 0; i < 7; i++) { var d = deepCopy(getDay(from, i)); d.locked = false; pairs.push([dayKey(cur, i), d]); }
